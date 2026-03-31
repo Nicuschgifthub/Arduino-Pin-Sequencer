@@ -1,6 +1,8 @@
 # Arduino Pin Sequencer - Setup Guide
 
-This project allows you to define custom sequences for any number of pins (e.g., smoke machines, LEDs, or pumps) using simple "Name" and "Duration" pairs. It includes a live countdown dashboard in the Serial Monitor.
+This project allows you to define custom sequences for any number of pins using simple "Name" and "Duration" pairs. It includes a live countdown in the Serial Monitor.
+
+This can be used for smoke machines, LEDs, or relais that should be controlled using an Arduino Uno with simple HIGH / LOW pin automation.
 
 ---
 
@@ -26,8 +28,9 @@ Instead of creating a new project, it is recommended to use the pre-configured f
 1. **Download the Repository**:
    * Click the green **Code** button on GitHub and select **Download ZIP**, or clone it.
 2. **Open in VS Code**:
+   * Extract the Zip File.
    * Open VS Code.
-   * Go to **File > Open Folder...** and select the downloaded/extracted folder.
+   * Go to **File > Open Folder...** and select the extracted folder.
 3. **Initialize PlatformIO**:
    * PlatformIO will automatically detect the `platformio.ini` file and start configuring the environment (this may take a minute the first time).
 4. **Locate the Code**:
@@ -40,9 +43,9 @@ Instead of creating a new project, it is recommended to use the pre-configured f
 
 ## 3. Change time settings
 
-The code is designed so you only edit the top configuration area. 
+The code is designed so you only edit the top configuration area.
 
-### A. Define your Hardware (`PinMapping`)
+### Define your Hardware (`PinMapping`)
 Map a human-readable name to a physical Arduino Pin.
 ```cpp
 PinMapping myPins[] = {
@@ -55,3 +58,4 @@ Step mainLoop[] = {
     {"smoke", 500}, // Turn on pin "smoke" for 0.5 seconds (500ms)
     {"wait", 22000}} // Turn on pin "wait" for 22 seconds (22000ms)
 ```
+(Notice comment inside the code are german)
