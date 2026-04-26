@@ -1,0 +1,27 @@
+// Old seq
+
+Step startupSequence[] = {
+    {"wait", 100}, // Minimaler Einschalt-Check
+};
+
+Step mainLoop[] = {
+    {"wait", 8000},
+    {"smoke", 500},
+    {"wait", 22000},
+    {"smoke", 2000},
+    {"wait", 37000},
+    {"smoke", 400},
+    {"wait", 15000},
+    {"smoke", 100},
+    {"wait", 32000},
+    {"smoke", 300},
+    {"wait", 5000},
+    {"smoke", 1500},
+    {"wait", 28000},
+    {"smoke", 200},
+    {"wait", 12000},
+    {"smoke", 3000},
+    {"wait", 49000},
+    {"smoke", 600},
+    {"wait", 17000},
+    {"smoke", 100}};
