@@ -1,135 +1,126 @@
 #include <Arduino.h>
 
-struct PinMapping
-{
+struct PinMapping {
   const char *name;
   int pin;
 };
 
-struct Step
-{
-  const char *name;
-  unsigned long pulse;
+struct Step {
+  const char *attr;
+  long value;
 };
 
 // =========================================================================================
-// PIN-ZUORDNUNG (PinMapping)
-// Hier verknüpfst du einen Namen mit einer Pin-Nummer auf dem Aruino Uno.
+// 1. PIN DEFINITIONS
+// Here we link a human-readable name to a physical Arduino pin number.
 // =========================================================================================
 PinMapping myPins[] = {
-    {"smoke", 4},
-    {"wait", 12}}; // Dieser Pin wird für "Pausen" genutzt
-
-// =========================================================================================
-// STARTUP-SEQUENZ (startupSequence)
-// Syntax: {"Name", Dauer_An}
-// =========================================================================================
-Step startupSequence[] = {
-    {"wait", 100}, // Minimaler Einschalt-Check
+    {"fan", 4},    // Connect the relay or MOSFET for the fan to digital pin 4
+    {"smoke", 12}  // Connect the smoke machine trigger to digital pin 12
 };
 
 // =========================================================================================
-// HAUPTSCHLEIFE (mainLoop)
-// Syntax: {"Name der Funktion", Dauer_An}
+// 2. PRE-SEQUENCE (Startup Tasks)
+// This list runs exactly once when the Arduino powers on.
+// Use this for "priming" hardware or testing components.
 // =========================================================================================
-Step mainLoop[] = {
-    {"wait", 8000},
-    {"smoke", 500},
-    {"wait", 22000},
-    {"smoke", 2000},
-    {"wait", 37000},
-    {"smoke", 400},
-    {"wait", 15000},
-    {"smoke", 100},
-    {"wait", 32000},
-    {"smoke", 300},
-    {"wait", 5000},
-    {"smoke", 1500},
-    {"wait", 28000},
-    {"smoke", 200},
-    {"wait", 12000},
-    {"smoke", 3000},
-    {"wait", 49000},
-    {"smoke", 600},
-    {"wait", 17000},
-    {"smoke", 100}};
+Step preSequence[] = {
+    {"fan", 1},      // Start the fan to clear any stagnant air
+    {"wait", 3000},  // Keep fan running for 3 seconds
+    {"fan", 0},      // Turn fan off
+    {"wait", 500}    // Brief pause before entering the main loop
+};
 
 // =========================================================================================
-// Alles weitere is der Programm Code damit alles was du oben definiert hast
-// auch ausgeführt wird.
-// Hier weiter unten muss nichts veraendert werden
+// 3. MAIN SEQUENCE (Infinite Loop)
+// This list repeats forever. Once the last step finishes, it restarts at Step 1.
+// =========================================================================================
+Step mainSequence[] = {
+    {"smoke", 1},    // Trigger smoke
+    {"wait", 1000},  // Duration of smoke burst (1s)
+    {"smoke", 0},    // Stop smoke
+    {"fan", 1},      // Start fan to disperse the smoke
+    {"wait", 2000},  // Duration of fan (2s)
+    {"fan", 0},      // Stop fan
+    {"wait", 500},   // Small gap
+    {"fan", 1},      // Turn both components on at the same time
+    {"smoke", 1},
+    {"wait", 2000},  // Run both for 2 seconds
+    {"fan", 0},      // Turn both off
+    {"smoke", 0},
+    {"wait", 1000}   // Wait 1s before starting the whole sequence over again
+};
+
+// =========================================================================================
+// EXECUTION LOGIC || No need for changes
 // =========================================================================================
 
-void countdown(const char *label, unsigned long ms)
-{
-  unsigned long start = millis();
-  while (millis() - start < ms)
-  {
-    float remaining = (ms - (millis() - start)) / 1000.0;
-
-    Serial.print("\r[");
-    Serial.print(label);
-    Serial.print("] running for: ");
-    Serial.print(remaining, 1);
-    Serial.print("s    ");
-
-    delay(100);
-  }
-  Serial.println();
-}
-
-int getPinByName(const char *name)
-{
-  for (unsigned int i = 0; i < sizeof(myPins) / sizeof(myPins[0]); i++)
-  {
-    if (strcmp(myPins[i].name, name) == 0)
-    {
-      return myPins[i].pin;
-    }
+int getPinByName(const char *name) {
+  for (unsigned int i = 0; i < sizeof(myPins) / sizeof(myPins[0]); i++) {
+    if (strcmp(myPins[i].name, name) == 0) return myPins[i].pin;
   }
   return -1;
 }
 
-void executeStep(Step s)
-{
-  int pin = getPinByName(s.name);
-
-  if (pin != -1)
-  {
-    digitalWrite(pin, HIGH);
-    countdown(s.name, s.pulse);
-    digitalWrite(pin, LOW);
+void executeStep(Step s) {
+  if (strcmp(s.attr, "wait") == 0) {
+    long remaining = s.value;
+    while (remaining > 0) {
+      Serial.print("\r[WAITING] ");
+      Serial.print(remaining / 1000.0, 1);
+      Serial.print("s remaining...          "); 
+      
+      delay(100);
+      remaining -= 100;
+    }
+    Serial.println();
   }
-  else
-  {
-    Serial.print("Error: Name not found -> ");
-    Serial.print(s.name);
-    Serial.println(" <- check your setup pin definitions and or your Sequences");
+  else {
+    int pin = getPinByName(s.attr);
+    if (pin != -1) {
+      digitalWrite(pin, s.value); 
+      Serial.print("Action: [");
+      Serial.print(s.attr);
+      Serial.print("] -> ");
+      Serial.println(s.value == 1 ? "ON" : "OFF");
+    } else {
+      Serial.print("\nERROR: '");
+      Serial.print(s.attr);
+      Serial.println("' unknown.");
+    }
   }
 }
 
-void setup()
-{
+void setup() {
   Serial.begin(57600);
-
-  for (unsigned int i = 0; i < sizeof(myPins) / sizeof(myPins[0]); i++)
-  {
+  
+  for (unsigned int i = 0; i < sizeof(myPins) / sizeof(myPins[0]); i++) {
     pinMode(myPins[i].pin, OUTPUT);
     digitalWrite(myPins[i].pin, LOW);
   }
 
-  Serial.println("--- Startup Sequence ---");
-  for (unsigned int i = 0; i < sizeof(startupSequence) / sizeof(Step); i++)
-  {
-    executeStep(startupSequence[i]);
+  Serial.println(">>> STARTING PRE-SEQUENCE <<<");
+  for (unsigned int i = 0; i < sizeof(preSequence) / sizeof(preSequence[0]); i++) {
+    executeStep(preSequence[i]);
   }
+  Serial.println(">>> PRE-SEQUENCE FINISHED <<<\n");
 }
 
-void loop()
-{
-  Serial.println("--- Loop Start ---");
-  for (unsigned int i = 0; i < sizeof(mainLoop) / sizeof(Step); i++)
-  {
-    executeStep(mainLoop[i]);
+void loop() {
+  static int cycleCount = 1;
+  Serial.print("--- Loop Cycle #");
+  Serial.print(cycleCount++);
+  Serial.println(" ---");
+
+  for (unsigned int i = 0; i < sizeof(mainSequence) / sizeof(mainSequence[0]); i++) {
+    executeStep(mainSequence[i]);
   }
+
+  if (cycleCount > 20000) {
+    Serial.println("[Limit Reached]: Resetting Cycle Counter to 1. (Real Limit would be 32,767)");
+    cycleCount = 1;
+  }
+  
+  Serial.println("--- Cycle Complete ---\n");
+  delay(500); 
 }
